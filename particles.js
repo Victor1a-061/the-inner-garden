@@ -323,16 +323,24 @@
         queue();
       }
     }
-    function show(name) {
-      if (!assets[name] || !renderer) return;
-      if (!cache.has(name)) cache.set(name,unpack(assets[name]));
-      current=cache.get(name);
+    function show(name, {keepView=false} = {}) {
+      const asset=assets[name];
+      if (!asset?.data || !renderer) return;
+      let entry=cache.get(name);
+      if (!entry || entry.source!==asset.data) {
+        entry={source:asset.data,points:unpack(asset)};
+        cache.set(name,entry);
+      }
+      if (keepView && current===entry.points) return [canonicalYaw(targetYaw),targetPitch+current.tilt];
+      current=entry.points;
       renderer.upload(current);
-      yaw=pitch=targetYaw=targetPitch=hoverYaw=hoverPitch=0;
-      pulseStart=-Infinity;
+      if (!keepView) {
+        yaw=pitch=targetYaw=targetPitch=hoverYaw=hoverPitch=0;
+        pulseStart=-Infinity;
+      }
       measure();
       queue();
-      return [0,current.tilt];
+      return [canonicalYaw(targetYaw),targetPitch+current.tilt];
     }
     function orbit(dx,dy) {
       targetYaw+=dx;

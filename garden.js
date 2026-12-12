@@ -14,18 +14,31 @@
   const assets = window.gardenScenes;
   const particles = window.createGardenParticles(document.getElementById("particle-field"), assets);
   const downloads = new Map();
+  const compactView = matchMedia("(max-width: 790px), (pointer: coarse)").matches ||
+    Boolean(navigator.connection?.saveData);
 
-  function loadCloud(name) {
+  function loadFullCloud(name) {
     const cloud = assets[name];
-    if (cloud.data) return Promise.resolve();
+    if (cloud.fullQuality) return Promise.resolve();
     if (!downloads.has(name)) {
-      const download = Promise.all(cloud.parts.map(async url => {
-        const response = await fetch(url, { signal: AbortSignal.timeout(16000) });
+      const controller = typeof AbortController === "function" ? new AbortController() : null;
+      const timeout = controller && setTimeout(() => controller.abort(), 32000);
+      const request = Promise.all(cloud.parts.map(async url => {
+        const response = await fetch(url, controller ? {signal:controller.signal} : undefined);
         if (!response.ok) throw new Error(`Point cloud file: ${response.status}`);
         return response.text();
-      })).then(parts => { cloud.data = parts.join(""); });
-      downloads.set(name, download);
-      download.catch(() => downloads.delete(name));
+      })).then(parts => {
+        const data = parts.join("").replace(/\s/g,"");
+        if (data.length !== cloud.fullLength || !/^[A-Za-z0-9+/]+={0,2}$/.test(data)) {
+          throw new Error("Incomplete point cloud");
+        }
+        cloud.data = data;
+        cloud.fullQuality = true;
+      }).finally(() => {
+        if (timeout) clearTimeout(timeout);
+        downloads.delete(name);
+      });
+      downloads.set(name,request);
     }
     return downloads.get(name);
   }
@@ -59,7 +72,8 @@
     particles.pause(paused);
   }
   syncMotion();
-  media.addEventListener("change", syncMotion);
+  if (media.addEventListener) media.addEventListener("change", syncMotion);
+  else media.addListener(syncMotion);
   motionButton.addEventListener("click", () => {
     motionChoice = motionButton.getAttribute("aria-pressed") === "true" ? "playing" : "paused";
     try { localStorage.setItem(motionKey, motionChoice); } catch { /* Apply for this visit. */ }
@@ -176,32 +190,20 @@
   }
 
   function showCloud(name) {
-    scene.dataset.cloud = "loading";
-    function mount() {
-      if (route !== name) return;
-      showAngle(particles.show(name));
-      scene.dataset.cloud = "ready";
-      if (name === "welcome") loadCloud("home").catch(() => {});
-    }
-    if (assets[name].data) mount();
-    else loadCloud(name).then(mount).catch(() => {
-      if (route !== name) return;
-      scene.dataset.cloud = "failed";
-      const retry=document.createElement("button");
-      retry.type="button";
-      retry.className="button cloud-retry";
-      retry.textContent="Retry loading particles";
-      retry.addEventListener("click",()=>{
-        retry.remove();
-        showCloud(name);
-      });
-      scene.append(retry);
+    showAngle(particles.show(name));
+    scene.dataset.cloud = "ready";
+    if (compactView || assets[name].fullQuality) return;
+
+    loadFullCloud(name).then(() => {
+      if (route === name) showAngle(particles.show(name,{keepView:true}));
+    }).catch(() => {
+      // The embedded points remain interactive if the high-density data is unavailable.
     });
   }
 
   function showRoute(focus) {
     const requested = location.hash.slice(1).toLowerCase() || "welcome";
-    const next = Object.hasOwn(pages,requested) ? requested : "welcome";
+    const next = Object.prototype.hasOwnProperty.call(pages,requested) ? requested : "welcome";
     if (route === next) return;
     route = next;
     const page = pages[route];
@@ -269,7 +271,7 @@
   orbitReset.addEventListener("click", () => showAngle(particles.reset()));
   orbitReset.addEventListener("keydown", event => {
     const steps = {ArrowLeft:[-10,0],ArrowRight:[10,0],ArrowUp:[0,-8],ArrowDown:[0,8]};
-    if (!Object.hasOwn(steps,event.key)) return;
+    if (!Object.prototype.hasOwnProperty.call(steps,event.key)) return;
     event.preventDefault();
     showAngle(particles.orbit(...steps[event.key]));
   });
