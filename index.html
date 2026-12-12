@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0b0915">
+  <meta name="description" content="The Inner Garden is an interactive 3D point-cloud garden for private reflection and quiet company. Explore digital plants, watch their conversations, and write a personal journal.">
+  <meta name="robots" content="index, follow">
+  <link rel="canonical" href="https://victor1a-061.github.io/the-inner-garden/">
+  <meta property="og:title" content="The Inner Garden | Interactive 3D Garden">
+  <meta property="og:description" content="The Inner Garden is an interactive 3D point-cloud garden for private reflection and quiet company. Explore digital plants, watch their conversations, and write a personal journal.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://victor1a-061.github.io/the-inner-garden/">
+  <title>The Inner Garden | Interactive 3D Garden</title>
+  <link rel="stylesheet" href="garden.css?v=drift2">
+  <script defer src="assets/scenes.js?v=drift2"></script>
+  <script defer src="particles.js?v=drift2"></script>
+  <script defer src="garden.js?v=drift2"></script>
+</head>
+<body>
+  <div class="garden route-welcome" id="garden">
+    <div class="art" aria-hidden="true"><canvas id="particle-field"></canvas></div>
+    <header class="topbar">
+      <a class="wordmark" href="#home"><span class="seed-mark" aria-hidden="true"></span>The Inner Garden</a>
+      <div class="top-actions">
+        <span id="breadcrumb" class="breadcrumb"></span>
+        <button id="motion-toggle" class="motion-toggle" type="button" aria-pressed="false">
+          <span class="motion-mark" aria-hidden="true"></span><span id="motion-label">Pause motion</span>
+        </button>
+      </div>
+    </header>
+    <main id="scene" tabindex="-1">
+      <section class="scene-inner" aria-label="Welcome">
+        <div class="placed welcome">
+          <h1>Welcome back to your quiet space.</h1>
+          <a class="button primary" href="#home">Enter the garden</a>
+        </div>
+      </section>
+      <noscript><p>The Inner Garden is a 3D point-cloud experience for private reflection and quiet company. Enable JavaScript to explore the garden.</p></noscript>
+    </main>
+    <nav id="dock" class="dock" aria-label="Primary navigation" hidden>
+      <a href="#home">Home</a>
+      <a href="#journal">Journal</a>
+      <a href="#connect">Connect</a>
+      <a href="#insight">Insight</a>
+    </nav>
+    <div class="orbit-tools" aria-label="3D view controls">
+      <p class="orbit-instruction"><span class="orbit-mouse">Drag to rotate</span><span class="orbit-touch">Swipe to rotate</span></p>
+      <div class="orbit-values">
+        <output id="orbit-angle" aria-label="View angles" aria-live="off">Yaw 0° · Pitch 0°</output>
+        <button id="orbit-reset" type="button" title="Use the arrow keys here to rotate">Reset view</button>
+      </div>
+    </div>
+    <p id="toast" class="toast" role="status"></p>
+  </div>
+  <dialog id="entry-dialog" aria-labelledby="entry-title">
+    <form id="entry-form">
+      <div class="dialog-heading">
+        <h2 id="entry-title">Deposit your feelings</h2>
+        <button class="icon-button" id="close-entry" type="button" aria-label="Close entry">×</button>
+      </div>
+      <label for="entry-mood">What feels closest right now?</label>
+      <select id="entry-mood" name="mood">
+        <option>Unlabelled</option>
+        <option>Melancholy</option>
+        <option>Serenity</option>
+        <option>Curiosity</option>
+        <option>Joy</option>
+      </select>
+      <label for="entry-text">Your note</label>
+      <textarea id="entry-text" name="note" placeholder="Leave a few words here…" rows="5" maxlength="1500" required></textarea>
+      <p class="muted privacy">Your note stays in this browser.</p>
+      <button class="button primary" type="submit">Save to Journal</button>
+    </form>
+  </dialog>
+  <noscript>This garden uses JavaScript for its living particles and navigation.</noscript>
+</body>
+</html>
